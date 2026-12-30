@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sertan Yazılım - Merkezi Sürüm Yönetimi</title>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+</head>
+<body style="background-color: #0f172a; margin: 0; padding: 20px; font-family: sans-serif;">
+
+<div id="guncelleme-yonetim-paneli" style="max-width: 750px; margin: 20px auto; padding: 20px; background: #1e293b; color: #f8fafc; border-radius: 12px;">
+  <h2 style="margin-top: 0; color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 10px;">
+    🚀 Sertan Yazılım - Merkezi Sürüm Kontrolü
+  </h2>
+
+  <div style="margin-bottom: 15px;">
+    <label style="display: block; margin-bottom: 5px; font-weight: bold;">Uygulama Seçin:</label>
+    <select id="uygulama-secici" onchange="seciliUygulamayiGetir()" style="width: 100%; padding: 10px; border-radius: 6px; background: #0f172a; color: #fff; border: 1px solid #475569;">
+      <option value="altin_okey_101">Altın Okey 101</option>
+      <option value="cep_butcem">Cep Bütçem</option>
+      <option value="otelim_pro">Otelim Pro</option>
+      <option value="esnaf_defterim">Esnaf Defterim</option>
+      <option value="cepte_barkod">Cepte Barkod / Market POS</option>
+      <option value="kedi_bulmaca">Kedi Bulmaca</option>
+      <option value="guncel_piyasa">Güncel Piyasa</option>
+      <option value="sinav_ustasi">Sınav Ustası</option>
+      <option value="kesintisiz_muzik">Kesintisiz Çevrimdışı Müzik</option>
+      <option value="yakin_yuva">YakınYuva</option>
+    </select>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+    <div>
+      <label style="display: block; margin-bottom: 5px; font-weight: bold;">Aktif Sürüm (YY.AA.GG):</label>
+      <input type="text" id="aktif-surum-input" placeholder="Örn: 26.12.30" style="width: 100%; padding: 10px; border-radius: 6px; background: #0f172a; color: #fff; border: 1px solid #475569; box-sizing: border-box;">
+    </div>
+    <div style="display: flex; align-items: center; padding-top: 22px;">
+      <input type="checkbox" id="zorunlu-mu-input" checked style="width: 20px; height: 20px; margin-right: 10px;">
+      <label for="zorunlu-mu-input" style="font-weight: bold; color: #fbbf24;">Sessiz / Zorunlu Güncelleme Aktif</label>
+    </div>
+  </div>
+  <div style="margin-bottom: 15px;">
+    <label style="display: block; margin-bottom: 5px; font-weight: bold;">Windows (.exe) İndirme Linki:</label>
+    <input type="url" id="windows-url-input" placeholder="https://sertanyazilim.com" style="width: 100%; padding: 10px; border-radius: 6px; background: #0f172a; color: #fff; border: 1px solid #475569; box-sizing: border-box;">
+  </div>
+
+  <div style="margin-bottom: 20px;">
+    <label style="display: block; margin-bottom: 5px; font-weight: bold;">Android (Google Play / APK) Linki:</label>
+    <input type="url" id="android-url-input" placeholder="https://google.com..." style="width: 100%; padding: 10px; border-radius: 6px; background: #0f172a; color: #fff; border: 1px solid #475569; box-sizing: border-box;">
+  </div>
+
+  <button onclick="surumuKaydet()" style="width: 100%; padding: 12px; background: #10b981; color: #fff; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; font-size: 16px;">
+    💾 Sürümü Yayınla ve Tüm Programları Güncelle
+  </button>
+  <p id="kayit-durum-mesaji" style="margin-top: 10px; text-align: center; font-weight: bold;"></p>
+  <p id="kullanici-uid-bilgisi" style="margin-top: 8px; text-align: center; font-size: 12px; color: #64748b;"></p>
+</div>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyDoMhug6MDGuynizzDCMsVx0kObSSyUDCI",
+    authDomain: "sertan-yazilim-a6a3d.firebaseapp.com",
+    databaseURL: "https://firebaseio.com",
+    projectId: "sertan-yazilim-a6a3d",
+    storageBucket: "sertan-yazilim-a6a3d.firebasestorage.app",
+    messagingSenderId: "31026760132",
+    appId: "1:31026760132:web:cc6874afcca9c543d97c91"
+  };
+
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+
+  firebase.auth().onAuthStateChanged((user) => {
+    if (!user) {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      firebase.auth().signInWithPopup(provider);
+    } else {
+      document.getElementById("kullanici-uid-bilgisi").innerText = "Yönetici UID: " + user.uid;
+      seciliUygulamayiGetir();
+    }
+  });
+  function seciliUygulamayiGetir() {
+    const uygulamaKodu = document.getElementById("uygulama-secici").value;
+    const durumMesaji = document.getElementById("kayit-durum-mesaji");
+    durumMesaji.style.color = "#94a3b8";
+    durumMesaji.innerText = "Mevcut bilgiler yükleniyor...";
+
+    firebase.database().ref("sistem_guncellemeleri/" + uygulamaKodu).once("value")
+      .then((snapshot) => {
+        const veri = snapshot.val() || {};
+        document.getElementById("aktif-surum-input").value = veri.aktif_surum || "";
+        document.getElementById("zorunlu-mu-input").checked = veri.zorunlu_mu !== false;
+        document.getElementById("windows-url-input").value = veri.windows_url || "";
+        document.getElementById("android-url-input").value = veri.android_url || "";
+        durumMesaji.innerText = "";
+      })
+      .catch((hata) => {
+        durumMesaji.style.color = "#ef4444";
+        durumMesaji.innerText = "Okuma hatası: " + hata.message;
+      });
+  }
+
+  function surumuKaydet() {
+    const uygulamaKodu = document.getElementById("uygulama-secici").value;
+    const aktifSurum = document.getElementById("aktif-surum-input").value.trim();
+    const zorunluMu = document.getElementById("zorunlu-mu-input").checked;
+    const windowsUrl = document.getElementById("windows-url-input").value.trim();
+    const androidUrl = document.getElementById("android-url-input").value.trim();
+    const durumMesaji = document.getElementById("kayit-durum-mesaji");
+
+    if (!aktifSurum) {
+      durumMesaji.style.color = "#f59e0b";
+      durumMesaji.innerText = "Lütfen aktif sürüm numarasını (Örn: 26.12.30) girin!";
+      return;
+    }
+
+    durumMesaji.style.color = "#38bdf8";
+    durumMesaji.innerText = "Yayınlanıyor...";
+
+    firebase.database().ref("sistem_guncellemeleri/" + uygulamaKodu).set({
+      aktif_surum: aktifSurum,
+      zorunlu_mu: zorunluMu,
+      windows_url: windowsUrl,
+      android_url: androidUrl,
+      son_guncelleme_zamani: Date.now()
+    })
+    .then(() => {
+      durumMesaji.style.color = "#10b981";
+      durumMesaji.innerText = "✅ Başarılı! " + aktifSurum + " sürümü tüm cihazlar için aktif edildi.";
+    })
+    .catch((hata) => {
+      durumMesaji.style.color = "#ef4444";
+      durumMesaji.innerText = "❌ Yetki veya kayıt hatası: " + hata.message;
+    });
+  }
+</script>
+</body>
+</html>
