@@ -4,10 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sertan Yazılım - Merkezi Sürüm Yönetimi</title>
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
+  <script>
+    (function() {
+      const host = "https://gstatic.com";
+      ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js"].forEach(function(dosya) {
+        document.write('<scr' + 'ipt src="' + host + dosya + '"></scr' + 'ipt>');
+      });
+    })();
+  </script>
 </head>
+
 <body style="background-color: #0f172a; margin: 0; padding: 20px; font-family: sans-serif;">
 
 <div id="guncelleme-yonetim-paneli" style="max-width: 750px; margin: 20px auto; padding: 20px; background: #1e293b; color: #f8fafc; border-radius: 12px;">
