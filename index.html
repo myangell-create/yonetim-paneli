@@ -11,9 +11,12 @@
 <body style="background-color: #0f172a; margin: 0; padding: 20px; font-family: sans-serif;">
 
 <div id="guncelleme-yonetim-paneli" style="max-width: 750px; margin: 20px auto; padding: 20px; background: #1e293b; color: #f8fafc; border-radius: 12px;">
-  <h2 style="margin-top: 0; color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 10px;">
-    🚀 Sertan Yazılım - Merkezi Sürüm Kontrolü
-  </h2>
+  <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 10px; margin-bottom: 15px;">
+    <h2 style="margin: 0; color: #38bdf8; font-size: 18px;">🚀 Sertan Yazılım - Sürüm Kontrolü</h2>
+    <button id="giris-btn" onclick="googleIleGirisYap()" style="padding: 8px 14px; background: #2563eb; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">
+      🔑 Google ile Giriş Yap
+    </button>
+  </div>
 
   <div style="margin-bottom: 15px;">
     <label style="display: block; margin-bottom: 5px; font-weight: bold;">Uygulama Seçin:</label>
@@ -55,85 +58,72 @@
     💾 Sürümü Yayınla ve Tüm Programları Güncelle
   </button>
   <p id="kayit-durum-mesaji" style="margin-top: 10px; text-align: center; font-weight: bold;"></p>
-  <p id="kullanici-uid-bilgisi" style="margin-top: 8px; text-align: center; font-size: 12px; color: #64748b;"></p>
+  <p id="kullanici-uid-bilgisi" style="margin-top: 8px; text-align: center; font-size: 13px; color: #38bdf8; word-break: break-all;"></p>
 </div>
 
 <script>
   const firebaseConfig = {
-    apiKey: "AIzaSyDoMhug6MDGuynizzDCMsVx0kObSSyUDCI",
-    authDomain: "sertan-yazilim-a6a3d.firebaseapp.com",
-    databaseURL: "https://firebaseio.com",
-    projectId: "sertan-yazilim-a6a3d",
-    storageBucket: "sertan-yazilim-a6a3d.firebasestorage.app",
-    messagingSenderId: "31026760132",
-    appId: "1:31026760132:web:cc6874afcca9c543d97c91"
+    apiKey: "AIzaSyADyXscpfi_bo_I0N205oBZc7JrVAgpNQw",
+    authDomain: "yonetim-paneli-366a5.firebaseapp.com",
+    databaseURL: "https://yonetim-paneli-366a5-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "yonetim-paneli-366a5",
+    storageBucket: "yonetim-paneli-366a5.firebasestorage.app",
+    messagingSenderId: "869210663750",
+    appId: "1:869210663750:web:b7c07485969aa6ad549347",
+    measurementId: "G-RWCHF0L8PX"
   };
 
-  if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
+  function googleIleGirisYap() {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    firebase.auth().signInWithPopup(provider).catch((err) => {
+      document.getElementById("kayit-durum-mesaji").style.color = "#ef4444";
+      document.getElementById("kayit-durum-mesaji").innerText = "Giriş Hatası: " + err.message;
+    });
   }
 
   firebase.auth().onAuthStateChanged((user) => {
-    if (!user) {
-      const provider = new firebase.auth.GoogleAuthProvider();
-      firebase.auth().signInWithPopup(provider);
-    } else {
+    const btn = document.getElementById("giris-btn");
+    if (user) {
+      btn.innerText = "✅ " + (user.email || "Bağlandı");
+      btn.style.background = "#059669";
       document.getElementById("kullanici-uid-bilgisi").innerText = "Yönetici UID: " + user.uid;
       seciliUygulamayiGetir();
+    } else {
+      btn.innerText = "🔑 Google ile Giriş Yap";
+      document.getElementById("kullanici-uid-bilgisi").innerText = "Giriş bekleniyor (Sağ üstteki butona basın)";
     }
   });
-  function seciliUygulamayiGetir() {
-    const uygulamaKodu = document.getElementById("uygulama-secici").value;
-    const durumMesaji = document.getElementById("kayit-durum-mesaji");
-    durumMesaji.style.color = "#94a3b8";
-    durumMesaji.innerText = "Mevcut bilgiler yükleniyor...";
 
-    firebase.database().ref("sistem_guncellemeleri/" + uygulamaKodu).once("value")
-      .then((snapshot) => {
-        const veri = snapshot.val() || {};
-        document.getElementById("aktif-surum-input").value = veri.aktif_surum || "";
-        document.getElementById("zorunlu-mu-input").checked = veri.zorunlu_mu !== false;
-        document.getElementById("windows-url-input").value = veri.windows_url || "";
-        document.getElementById("android-url-input").value = veri.android_url || "";
-        durumMesaji.innerText = "";
-      })
-      .catch((hata) => {
-        durumMesaji.style.color = "#ef4444";
-        durumMesaji.innerText = "Okuma hatası: " + hata.message;
-      });
+  function seciliUygulamayiGetir() {
+    const kod = document.getElementById("uygulama-secici").value;
+    firebase.database().ref("sistem_guncellemeleri/" + kod).once("value").then((snap) => {
+      const v = snap.val() || {};
+      document.getElementById("aktif-surum-input").value = v.aktif_surum || "";
+      document.getElementById("zorunlu-mu-input").checked = v.zorunlu_mu !== false;
+      document.getElementById("windows-url-input").value = v.windows_url || "";
+      document.getElementById("android-url-input").value = v.android_url || "";
+    });
   }
 
   function surumuKaydet() {
-    const uygulamaKodu = document.getElementById("uygulama-secici").value;
-    const aktifSurum = document.getElementById("aktif-surum-input").value.trim();
-    const zorunluMu = document.getElementById("zorunlu-mu-input").checked;
-    const windowsUrl = document.getElementById("windows-url-input").value.trim();
-    const androidUrl = document.getElementById("android-url-input").value.trim();
-    const durumMesaji = document.getElementById("kayit-durum-mesaji");
-
-    if (!aktifSurum) {
-      durumMesaji.style.color = "#f59e0b";
-      durumMesaji.innerText = "Lütfen aktif sürüm numarasını (Örn: 26.12.30) girin!";
-      return;
-    }
-
-    durumMesaji.style.color = "#38bdf8";
-    durumMesaji.innerText = "Yayınlanıyor...";
-
-    firebase.database().ref("sistem_guncellemeleri/" + uygulamaKodu).set({
-      aktif_surum: aktifSurum,
-      zorunlu_mu: zorunluMu,
-      windows_url: windowsUrl,
-      android_url: androidUrl,
+    const kod = document.getElementById("uygulama-secici").value;
+    const surum = document.getElementById("aktif-surum-input").value.trim();
+    const msg = document.getElementById("kayit-durum-mesaji");
+    if (!surum) { msg.style.color = "#f59e0b"; msg.innerText = "Sürüm numarası girin!"; return; }
+    firebase.database().ref("sistem_guncellemeleri/" + kod).set({
+      aktif_surum: surum,
+      zorunlu_mu: document.getElementById("zorunlu-mu-input").checked,
+      windows_url: document.getElementById("windows-url-input").value.trim(),
+      android_url: document.getElementById("android-url-input").value.trim(),
       son_guncelleme_zamani: Date.now()
-    })
-    .then(() => {
-      durumMesaji.style.color = "#10b981";
-      durumMesaji.innerText = "✅ Başarılı! " + aktifSurum + " sürümü tüm cihazlar için aktif edildi.";
-    })
-    .catch((hata) => {
-      durumMesaji.style.color = "#ef4444";
-      durumMesaji.innerText = "❌ Yetki veya kayıt hatası: " + hata.message;
+    }).then(() => {
+      msg.style.color = "#10b981";
+      msg.innerText = "✅ " + surum + " sürümü başarıyla yayınlandı!";
+    }).catch((err) => {
+      msg.style.color = "#ef4444";
+      msg.innerText = "❌ Yetki Hatası: " + err.message;
     });
   }
 </script>
