@@ -4,23 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sertan Yazılım - Merkezi Sürüm Yönetimi</title>
-  <script>
-    (function() {
-      const host = "https://gstatic.com";
-      ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js"].forEach(function(dosya) {
-        document.write('<scr' + 'ipt src="' + host + dosya + '"></scr' + 'ipt>');
-      });
-    })();
-  </script>
 </head>
-
 <body style="background-color: #0f172a; margin: 0; padding: 20px; font-family: sans-serif;">
 
 <div id="guncelleme-yonetim-paneli" style="max-width: 750px; margin: 20px auto; padding: 20px; background: #1e293b; color: #f8fafc; border-radius: 12px;">
   <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 10px; margin-bottom: 15px;">
     <h2 style="margin: 0; color: #38bdf8; font-size: 18px;">🚀 Sertan Yazılım - Sürüm Kontrolü</h2>
     <button id="giris-btn" onclick="googleIleGirisYap()" style="padding: 8px 14px; background: #2563eb; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">
-      🔑 Google ile Giriş Yap
+      ⏳ Yükleniyor...
     </button>
   </div>
 
@@ -68,73 +59,86 @@
 </div>
 
 <script>
+  const PID = "yonetim-paneli-366a5";
   const firebaseConfig = {
     apiKey: "AIzaSyADyXscpfi_bo_I0N205oBZc7JrVAgpNQw",
-    authDomain: "yonetim-paneli-366a5.firebaseapp.com",
-    databaseURL: "https://yonetim-paneli-366a5-default-rtdb.europe-west1.firebasedatabase.app",
-    projectId: "yonetim-paneli-366a5",
-    storageBucket: "yonetim-paneli-366a5.firebasestorage.app",
+    authDomain: PID + ".firebaseapp.com",
+    databaseURL: "https://" + PID + "-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: PID,
+    storageBucket: PID + ".firebasestorage.app",
     messagingSenderId: "869210663750",
-    appId: "1:869210663750:web:b7c07485969aa6ad549347",
-    measurementId: "G-RWCHF0L8PX"
+    appId: "1:869210663750:web:b7c07485969aa6ad549347"
   };
 
-  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  const cdn = "https://gstatic.com";
+  const moduller = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js"];
 
-  function googleIleGirisYap() {
-    const provider = new firebase.auth.GoogleAuthProvider();
-    firebase.auth().signInWithPopup(provider).catch((err) => {
-      document.getElementById("kayit-durum-mesaji").style.color = "#ef4444";
-      document.getElementById("kayit-durum-mesaji").innerText = "Giriş Hatası: " + err.message;
-    });
-  }
-
-  firebase.auth().onAuthStateChanged((user) => {
-    const btn = document.getElementById("giris-btn");
-    if (user) {
-      btn.innerText = "✅ " + (user.email || "Bağlandı");
-      btn.style.background = "#059669";
-      document.getElementById("kullanici-uid-bilgisi").innerText = "Yönetici UID: " + user.uid;
-      seciliUygulamayiGetir();
-    } else {
-      btn.innerText = "🔑 Google ile Giriş Yap";
-      document.getElementById("kullanici-uid-bilgisi").innerText = "Giriş bekleniyor (Sağ üstteki butona basın)";
+  function siraylaYukle(i) {
+    if (i >= moduller.length) {
+      firebase.initializeApp(firebaseConfig);
+      paneliBaslat();
+      return;
     }
-  });
-
-  function seciliUygulamayiGetir() {
-    const kod = document.getElementById("uygulama-secici").value;
-    firebase.database().ref("sistem_guncellemeleri/" + kod).once("value").then((snap) => {
-      const v = snap.val() || {};
-      document.getElementById("aktif-surum-input").value = v.aktif_surum || "";
-      document.getElementById("zorunlu-mu-input").checked = v.zorunlu_mu !== false;
-      document.getElementById("windows-url-input").value = v.windows_url || "";
-      document.getElementById("android-url-input").value = v.android_url || "";
-    });
+    const s = document.createElement("script");
+    s.src = cdn + moduller[i];
+    s.onload = () => siraylaYukle(i + 1);
+    document.head.appendChild(s);
   }
 
-  function surumuKaydet() {
-    const kod = document.getElementById("uygulama-secici").value;
-    const surum = document.getElementById("aktif-surum-input").value.trim();
-    const msg = document.getElementById("kayit-durum-mesaji");
-    if (!surum) { msg.style.color = "#f59e0b"; msg.innerText = "Sürüm numarası girin!"; return; }
-    firebase.database().ref("sistem_guncellemeleri/" + kod).set({
-      aktif_surum: surum,
-      zorunlu_mu: document.getElementById("zorunlu-mu-input").checked,
-      windows_url: document.getElementById("windows-url-input").value.trim(),
-      android_url: document.getElementById("android-url-input").value.trim(),
-      son_guncelleme_zamani: Date.now()
-    }).then(() => {
-      msg.style.color = "#10b981";
-      msg.innerText = "✅ " + surum + " sürümü başarıyla yayınlandı!";
-    }).catch((err) => {
-      msg.style.color = "#ef4444";
-      msg.innerText = "❌ Yetki Hatası: " + err.message;
+  function paneliBaslat() {
+    window.googleIleGirisYap = () => {
+      firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch((err) => {
+        document.getElementById("kayit-durum-mesaji").style.color = "#ef4444";
+        document.getElementById("kayit-durum-mesaji").innerText = "Giriş Hatası: " + err.message;
+      });
+    };
+
+    firebase.auth().onAuthStateChanged((user) => {
+      const btn = document.getElementById("giris-btn");
+      if (user) {
+        btn.innerText = "✅ " + (user.email || "Bağlandı");
+        btn.style.background = "#059669";
+        document.getElementById("kullanici-uid-bilgisi").innerText = "Yönetici UID: " + user.uid;
+        window.seciliUygulamayiGetir();
+      } else {
+        btn.innerText = "🔑 Google ile Giriş Yap";
+        document.getElementById("kullanici-uid-bilgisi").innerText = "Giriş bekleniyor (Sağ üstteki butona basın)";
+      }
     });
+
+    window.seciliUygulamayiGetir = () => {
+      const kod = document.getElementById("uygulama-secici").value;
+      firebase.database().ref("sistem_guncellemeleri/" + kod).once("value").then((snap) => {
+        const v = snap.val() || {};
+        document.getElementById("aktif-surum-input").value = v.aktif_surum || "";
+        document.getElementById("zorunlu-mu-input").checked = v.zorunlu_mu !== false;
+        document.getElementById("windows-url-input").value = v.windows_url || "";
+        document.getElementById("android-url-input").value = v.android_url || "";
+      });
+    };
+
+    window.surumuKaydet = () => {
+      const kod = document.getElementById("uygulama-secici").value;
+      const surum = document.getElementById("aktif-surum-input").value.trim();
+      const msg = document.getElementById("kayit-durum-mesaji");
+      if (!surum) { msg.style.color = "#f59e0b"; msg.innerText = "Sürüm numarası girin!"; return; }
+      firebase.database().ref("sistem_guncellemeleri/" + kod).set({
+        aktif_surum: surum,
+        zorunlu_mu: document.getElementById("zorunlu-mu-input").checked,
+        windows_url: document.getElementById("windows-url-input").value.trim(),
+        android_url: document.getElementById("android-url-input").value.trim(),
+        son_guncelleme_zamani: Date.now()
+      }).then(() => {
+        msg.style.color = "#10b981";
+        msg.innerText = "✅ " + surum + " sürümü başarıyla yayınlandı!";
+      }).catch((err) => {
+        msg.style.color = "#ef4444";
+        msg.innerText = "❌ Yetki Hatası: " + err.message;
+      });
+    };
   }
+
+  siraylaYukle(0);
 </script>
-    <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
 </body>
 </html>
